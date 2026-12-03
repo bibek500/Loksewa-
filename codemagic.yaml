@@ -1,0 +1,28 @@
+workflows:
+  android-workflow:
+    name: Android APK Build
+    max_build_duration: 60
+    scripts:
+      - name: Unzip project
+        script: |
+          unzip -o "*.zip"
+      - name: Build App
+        script: |
+          if [ -f "gradlew" ] || [ -n "$(find . -name 'gradlew')" ]; then
+            GRADLEW_PATH=$(find . -name "gradlew" | head -n 1)
+            chmod +x "$GRADLEW_PATH"
+            cd "$(dirname "$GRADLEW_PATH")" && ./gradlew assembleDebug
+          elif [ -f "package.json" ] || [ -n "$(find . -name 'package.json')" ]; then
+            PKG_PATH=$(find . -name "package.json" | head -n 1)
+            cd "$(dirname "$PKG_PATH")"
+            npm install
+            npm run build
+            npm install @capacitor/core @capacitor/cli @capacitor/android
+            npx cap init "Loksewa Prep" "com.loksewa.prep" --web-dir=dist || true
+            npx cap add android
+            npx cap sync
+            cd android && chmod +x gradlew && ./gradlew assembleDebug
+          fi
+    artifacts:
+      - "**/app/build/outputs/**/*.apk"
+      
